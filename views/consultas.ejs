@@ -1,0 +1,173 @@
+<%- include('partials/header') %>
+
+<div style="margin-bottom: 2rem;">
+    <h1>Agenda de Consultas y Expedientes</h1>
+    <p class="subtitle">Módulo clínico para programar consultas y consultar historiales médicos protegidos.</p>
+</div>
+
+<% if (locals.success) { %>
+    <div class="alert alert-success">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <%= success %>
+    </div>
+<% } %>
+
+<% if (locals.error) { %>
+    <div class="alert alert-error">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <strong>Error del Gestor:</strong> <%= error %>
+    </div>
+<% } %>
+
+<div class="dashboard-grid">
+    <!-- PANEL A: PROGRAMAR CONSULTA (Llama a SP) -->
+    <div class="glass-panel">
+        <h2>Agendar Nueva Consulta</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [CALL agendar_consulta(id_paciente, id_medico, fecha, id_estado)]
+        </p>
+
+        <form action="/consultas/crear" method="POST">
+            <div class="form-group">
+                <label for="id_paciente">Paciente</label>
+                <select id="id_paciente" name="id_paciente" required>
+                    <option value="">Seleccione...</option>
+                    <% if (locals.pacientes && pacientes.length > 0) { %>
+                        <% pacientes.forEach(p => { %>
+                            <option value="<%= p.id_paciente %>"><%= p.nombre %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="id_medico">Médico Tratante</label>
+                <select id="id_medico" name="id_medico" required>
+                    <option value="">Seleccione...</option>
+                    <% if (locals.medicos && medicos.length > 0) { %>
+                        <% medicos.forEach(m => { %>
+                            <option value="<%= m.id_medico %>"><%= m.nombre %> - <%= m.especialidad %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fecha">Fecha y Hora</label>
+                <input type="datetime-local" id="fecha" name="fecha" required>
+            </div>
+            <div class="form-group">
+                <label for="id_estado">Estado Inicial</label>
+                <select id="id_estado" name="id_estado" required>
+                    <% if (locals.estados && estados.length > 0) { %>
+                        <% estados.forEach(est => { %>
+                            <option value="<%= est.id_estado %>" <%= est.id_estado === 1 ? 'selected' : '' %>><%= est.nombre %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                Agendar Consulta (Procedimiento)
+            </button>
+        </form>
+    </div>
+
+    <!-- PANEL B: DETALLE DE EXPEDIENTE CLÍNICO (Confidencialidad SGBD) -->
+    <div class="glass-panel">
+        <h2>Consulta de Expediente Clínico Histórico</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM expedientes WHERE id_paciente = ?]
+        </p>
+
+        <form action="/consultas/buscar-expediente" method="GET" style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="flex: 1;">
+                <select name="buscar_paciente_id" required style="width: 100%;">
+                    <option value="">Seleccione paciente a buscar...</option>
+                    <% if (locals.pacientes && pacientes.length > 0) { %>
+                        <% pacientes.forEach(p => { %>
+                            <option value="<%= p.id_paciente %>" <%= (locals.selectedPacienteId == p.id_paciente) ? 'selected' : '' %>><%= p.nombre %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Consultar</button>
+        </form>
+
+        <% if (locals.errorExpediente) { %>
+            <div class="alert alert-error" style="background: rgba(248, 113, 113, 0.05); color: var(--accent-error);">
+                <strong>Acceso Denegado por SGBD:</strong><br>
+                <%= errorExpediente %>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem;">
+                * El rol actual <strong><%= user.roleName %></strong> no posee privilegios <code>SELECT</code> sobre la tabla <code>expedientes</code> (Confidencialidad Médica).
+            </p>
+        <% } else if (locals.expediente) { %>
+            <div style="background: rgba(255, 255, 255, 0.02); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--panel-border);">
+                <h3 style="color: var(--accent-secondary); margin-bottom: 1rem;">Expediente #<%= expediente.id_expediente %></h3>
+                <div style="margin-bottom: 1rem;">
+                    <label>Paciente:</label>
+                    <strong style="color: white;"><%= expediente.paciente_nombre %></strong>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label>Historial de Alergias:</label>
+                    <div style="background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: 6px; color: var(--text-primary); border: 1px solid var(--panel-border);">
+                        <%= expediente.historial_alergias %>
+                    </div>
+                </div>
+                <div>
+                    <label>Observaciones Médicas:</label>
+                    <div style="background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: 6px; color: var(--text-primary); border: 1px solid var(--panel-border);">
+                        <%= expediente.observaciones %>
+                    </div>
+                </div>
+            </div>
+        <% } else if (locals.selectedPacienteId) { %>
+            <p style="color: var(--text-secondary);">No se encontró ningún expediente clínico registrado para este paciente.</p>
+        <% } else { %>
+            <p style="color: var(--text-secondary);">Seleccione un paciente arriba para consultar su expediente clínico protegido.</p>
+        <% } %>
+    </div>
+</div>
+
+<!-- PANEL C: TODAS LAS CONSULTAS AGENDADAS -->
+<div class="glass-panel full-width" style="margin-top: 2rem;">
+    <h2>Historial Completo de Consultas Registradas</h2>
+    <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+        [SELECT * FROM consultas]
+    </p>
+
+    <% if (locals.consultas && consultas.length > 0) { %>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Paciente</th>
+                        <th>Médico</th>
+                        <th>Fecha y Hora</th>
+                        <th>Estado</th>
+                        <th>Diagnóstico / Notas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% consultas.forEach(c => { %>
+                        <tr>
+                            <td><%= c.id_consulta %></td>
+                            <td><strong><%= c.paciente_nombre %></strong></td>
+                            <td><%= c.medico_nombre %></td>
+                            <td><%= new Date(c.fecha).toLocaleString('es-MX') %></td>
+                            <td>
+                                <span class="badge <%= c.estado_nombre === 'Atendida' ? 'badge-success' : (c.estado_nombre === 'Cancelada' ? 'badge-error' : 'badge-warning') %>">
+                                    <%= c.estado_nombre %>
+                                </span>
+                            </td>
+                            <td><span style="font-size: 0.9rem; font-style: italic;"><%= c.diagnostico %></span></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } else { %>
+        <p style="color: var(--text-secondary);">No hay consultas registradas en la agenda.</p>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>

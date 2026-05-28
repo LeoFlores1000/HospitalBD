@@ -1,0 +1,166 @@
+<%- include('partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1>Dashboard Principal</h1>
+        <p class="subtitle">Panel consolidado de datos en tiempo real del Hospital.</p>
+    </div>
+    <div style="text-align: right;">
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Conectado como:</p>
+        <strong style="color: var(--accent-secondary);"><%= user.username %></strong>
+    </div>
+</div>
+
+<!-- Tarjetas de Estadísticas Globales (Querys directas a BD o catálogos) -->
+<div class="stat-grid">
+    <!-- Indicador 1: Pacientes en espera / Citas del Día -->
+    <div class="stat-card">
+        <span class="stat-label">Citas del Día</span>
+        <span class="stat-value indigo">
+            <%= (locals.stats && stats.citasDelDia !== null) ? stats.citasDelDia : 'N/D' %>
+        </span>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">Citas registradas hoy</p>
+    </div>
+
+    <!-- Indicador 2: Camas Ocupadas (Clínico - Oculto o bloqueado para recepción) -->
+    <div class="stat-card">
+        <span class="stat-label">Cama Ocupadas</span>
+        <span class="stat-value cyan">
+            <% if (locals.stats && stats.camasOcupadas !== null) { %>
+                <%= stats.camasOcupadas %>
+            <% } else { %>
+                <span style="font-size: 0.9rem; color: var(--accent-error);">Sin Permiso (SGBD)</span>
+            <% } %>
+        </span>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">Pacientes hospitalizados</p>
+    </div>
+
+    <!-- Indicador 3: Facturas Emitidas (Administrativo - Oculto o bloqueado para médicos) -->
+    <div class="stat-card">
+        <span class="stat-label">Facturas Emitidas</span>
+        <span class="stat-value emerald">
+            <% if (locals.stats && stats.facturasTotal !== null) { %>
+                <%= stats.facturasTotal %>
+            <% } else { %>
+                <span style="font-size: 0.9rem; color: var(--accent-error);">Sin Permiso (SGBD)</span>
+            <% } %>
+        </span>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem;">Facturas registradas</p>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    
+    <!-- PANEL A: VISTA 1 - CITAS DEL DÍA (Accesible para todos) -->
+    <div class="glass-panel">
+        <h2>Vista 1: Consultas Programadas del Día</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM vista_citas_del_dia]
+        </p>
+
+        <% if (locals.errorCitas) { %>
+            <div class="alert alert-error"><%= errorCitas %></div>
+        <% } else if (locals.citas && citas.length > 0) { %>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Paciente</th>
+                            <th>Médico</th>
+                            <th>Fecha/Hora</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% citas.forEach(cita => { %>
+                            <tr>
+                                <td><%= cita.id_consulta %></td>
+                                <td><%= cita.paciente %></td>
+                                <td><%= cita.medico %></td>
+                                <td><%= new Date(cita.fecha).toLocaleTimeString('es-MX', {hour: '2-digit', minute:'2-digit'}) %></td>
+                                <td>
+                                    <span class="badge <%= cita.estado === 'Atendida' ? 'badge-success' : (cita.estado === 'Cancelada' ? 'badge-error' : 'badge-warning') %>">
+                                        <%= cita.estado %>
+                                    </span>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } else { %>
+            <p style="color: var(--text-secondary);">No hay citas programadas para el día de hoy.</p>
+        <% } %>
+    </div>
+
+    <!-- PANEL B: VISTA 2 - CAMAS OCUPADAS (Sólo Médicos y Admin) -->
+    <div class="glass-panel">
+        <h2>Vista 2: Ocupación de Camas Hospitalarias</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM vista_ocupacion_camas]
+        </p>
+
+        <% if (locals.errorCamas) { %>
+            <div class="alert alert-error" style="background: rgba(248, 113, 113, 0.05); color: var(--accent-error);">
+                <strong>Bloqueo del SGBD:</strong> <%= errorCamas %>
+            </div>
+        <% } else if (locals.camas && camas.length > 0) { %>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Hosp.</th>
+                            <th>Paciente</th>
+                            <th>Cama</th>
+                            <th>Fecha Ingreso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% camas.forEach(cama => { %>
+                            <tr>
+                                <td><%= cama.id_hospitalizacion %></td>
+                                <td><%= cama.paciente %></td>
+                                <td><span class="badge badge-info"><%= cama.cama %></span></td>
+                                <td><%= new Date(cama.fecha_ingreso).toLocaleDateString('es-MX') %></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } else { %>
+            <p style="color: var(--text-secondary);">No hay camas ocupadas actualmente.</p>
+        <% } %>
+    </div>
+
+    <!-- PANEL C: VISTA 5 - INGRESOS Y FACTURACIÓN (Sólo Recepción y Admin) -->
+    <div class="glass-panel full-width">
+        <h2>Vista 5: Reporte Contable de Facturación e Ingresos</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM vista_ingresos_facturacion]
+        </p>
+
+        <% if (locals.errorFacturas) { %>
+            <div class="alert alert-error" style="background: rgba(248, 113, 113, 0.05); color: var(--accent-error);">
+                <strong>Bloqueo del SGBD:</strong> <%= errorFacturas %>
+            </div>
+        <% } else if (locals.ingresos) { %>
+            <div style="display: flex; gap: 2rem; justify-content: space-around; margin-bottom: 1.5rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--panel-border);">
+                <div style="text-align: center;">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Total Recaudado</p>
+                    <h3 style="color: var(--accent-success); font-size: 2rem;">$<%= parseFloat(ingresos.total_recaudado).toFixed(2) %></h3>
+                </div>
+                <div style="text-align: center;">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Total Pendiente</p>
+                    <h3 style="color: var(--accent-warning); font-size: 2rem;">$<%= parseFloat(ingresos.total_pendiente).toFixed(2) %></h3>
+                </div>
+                <div style="text-align: center;">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Cantidad Facturas</p>
+                    <h3 style="color: var(--accent-primary); font-size: 2rem;"><%= ingresos.total_facturas %></h3>
+                </div>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: hospital_postgres
+    entrypoint: >
+      sh -c "
+      mkdir -p /var/lib/postgresql/ts_datos /var/lib/postgresql/ts_index /var/lib/postgresql/ts_logs &&
+      chown -R postgres:postgres /var/lib/postgresql/ts_datos /var/lib/postgresql/ts_index /var/lib/postgresql/ts_logs &&
+      chmod 700 /var/lib/postgresql/ts_datos /var/lib/postgresql/ts_index /var/lib/postgresql/ts_logs &&
+      exec docker-entrypoint.sh postgres
+      "
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: hospital_db
+      POSTGRES_PASSWORD: masterpass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - postgres_ts_datos:/var/lib/postgresql/ts_datos
+      - postgres_ts_index:/var/lib/postgresql/ts_index
+      - postgres_ts_logs:/var/lib/postgresql/ts_logs
+      - ./database/postgres_init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - hospital_net
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: hospital_mariadb
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: mariapass
+      MARIADB_DATABASE: hospital_audit
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./database/mariadb_admin.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - hospital_net
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: hospital_sqlserver
+    restart: always
+    ports:
+      - "1433:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "SqlStrongPass123!"
+    volumes:
+      - sqlserver_data:/var/opt/mssql`
+    networks:
+      - hospital_net
+
+volumes:
+  postgres_data:
+  postgres_ts_datos:
+  postgres_ts_index:
+  postgres_ts_logs:
+  mariadb_data:
+  sqlserver_data:
+
+networks:
+  hospital_net:
+    driver: bridge

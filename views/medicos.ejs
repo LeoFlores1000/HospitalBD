@@ -1,0 +1,96 @@
+<%- include('partials/header') %>
+
+<div style="margin-bottom: 2rem;">
+    <h1>Gestión de Médicos</h1>
+    <p class="subtitle">Catálogo operativo de profesionales de la salud del Hospital.</p>
+</div>
+
+<% if (locals.success) { %>
+    <div class="alert alert-success">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <%= success %>
+    </div>
+<% } %>
+
+<% if (locals.error) { %>
+    <div class="alert alert-error">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <strong>Error del Gestor:</strong> <%= error %>
+    </div>
+<% } %>
+
+<div class="dashboard-grid">
+    <!-- PANEL FORMULARIO: REGISTRAR MÉDICO (Utiliza Procedimiento Almacenado) -->
+    <div class="glass-panel">
+        <h2>Registrar Nuevo Médico</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [CALL registrar_medico(nombre, id_especialidad, cedula, telefono)]
+        </p>
+
+        <form action="/medicos/crear" method="POST">
+            <div class="form-group">
+                <label for="nombre">Nombre Completo</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Dr. Armando Casas" required>
+            </div>
+            <div class="form-group">
+                <label for="id_especialidad">Especialidad</label>
+                <select id="id_especialidad" name="id_especialidad" required>
+                    <option value="">Seleccione...</option>
+                    <% if (locals.especialidades && especialidades.length > 0) { %>
+                        <% especialidades.forEach(esp => { %>
+                            <option value="<%= esp.id_especialidad %>"><%= esp.nombre %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="cedula">Cédula Profesional</label>
+                <input type="text" id="cedula" name="cedula" placeholder="MED-9988" required>
+            </div>
+            <div class="form-group">
+                <label for="telefono">Teléfono de Contacto</label>
+                <input type="text" id="telefono" name="telefono" placeholder="555-0102" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                Registrar Médico (Procedimiento)
+            </button>
+        </form>
+    </div>
+
+    <!-- PANEL LISTADO: MÉDICOS REGISTRADOS -->
+    <div class="glass-panel">
+        <h2>Médicos Registrados</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM medicos]
+        </p>
+
+        <% if (locals.medicos && medicos.length > 0) { %>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Especialidad</th>
+                            <th>Cédula</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% medicos.forEach(m => { %>
+                            <tr>
+                                <td><%= m.id_medico %></td>
+                                <td><strong><%= m.nombre %></strong></td>
+                                <td><%= m.especialidad %></td>
+                                <td><code><%= m.cedula %></code></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } else { %>
+            <p style="color: var(--text-secondary);">No hay médicos registrados en el sistema.</p>
+        <% } %>
+    </div>
+</div>
+
+<%- include('partials/footer') %>

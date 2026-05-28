@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital SGBD - Iniciar Sesión</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        body {
+            justify-content: center;
+            align-items: center;
+        }
+        .credentials-help {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--panel-border);
+            font-size: 0.85rem;
+        }
+        .credentials-help h4 {
+            margin-bottom: 0.5rem;
+            color: var(--accent-secondary);
+        }
+        .credentials-help ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .credentials-help li {
+            margin-bottom: 0.25rem;
+            color: var(--text-secondary);
+        }
+        .credentials-help code {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="glass-panel login-card">
+            <div class="login-header">
+                <div class="logo">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    Hospital SGBD
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">
+                    Conexión Directa y Dinámica por Roles en el SGBD
+                </p>
+            </div>
+
+            <% if (locals.error) { %>
+                <div class="alert alert-error">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <%= error %>
+                </div>
+            <% } %>
+
+            <form action="/login" method="POST">
+                <div class="form-group">
+                    <label for="username">Usuario PostgreSQL</label>
+                    <input type="text" id="username" name="username" placeholder="Ej. admin_db_user" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Conectarse al Gestor
+                </button>
+            </form>
+
+            <div class="credentials-help">
+                <h4>Credenciales de Prueba (PostgreSQL)</h4>
+                <ul>
+                    <li><strong>Administrador:</strong> <code>admin_db_user</code> / <code>admin123</code></li>
+                    <li><strong>Médico Clínico:</strong> <code>medico_db_user</code> / <code>medico123</code></li>
+                    <li><strong>Recepcionista:</strong> <code>recepcion_db_user</code> / <code>recepcion123</code></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

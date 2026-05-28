@@ -1,0 +1,100 @@
+<%- include('partials/header') %>
+
+<div style="margin-bottom: 2rem;">
+    <h1>Gestión de Pacientes</h1>
+    <p class="subtitle">Módulo administrativo para el registro de pacientes e inicio de expedientes clínicos.</p>
+</div>
+
+<% if (locals.success) { %>
+    <div class="alert alert-success">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <%= success %>
+    </div>
+<% } %>
+
+<% if (locals.error) { %>
+    <div class="alert alert-error">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <strong>Error del Gestor:</strong> <%= error %>
+    </div>
+<% } %>
+
+<div class="dashboard-grid">
+    <!-- PANEL FORMULARIO: REGISTRAR PACIENTE (Utiliza Procedimiento Almacenado) -->
+    <div class="glass-panel">
+        <h2>Registrar Nuevo Paciente</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [CALL registrar_paciente(nombre, fecha, id_tipo_sangre, telefono)]
+        </p>
+
+        <form action="/pacientes/crear" method="POST">
+            <div class="form-group">
+                <label for="nombre">Nombre Completo</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Juan Pérez" required>
+            </div>
+            <div class="form-group">
+                <label for="fecha_nacimiento">Fecha de Nacimiento</label>
+                <input type="date" id="fecha_nacimiento" name="fecha_nacimiento" required>
+            </div>
+            <div class="form-group">
+                <label for="id_tipo_sangre">Tipo de Sangre</label>
+                <select id="id_tipo_sangre" name="id_tipo_sangre" required>
+                    <option value="">Seleccione...</option>
+                    <% if (locals.tiposSangre && tiposSangre.length > 0) { %>
+                        <% tiposSangre.forEach(ts => { %>
+                            <option value="<%= ts.id_tipo_sangre %>"><%= ts.nombre %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="telefono">Teléfono de Contacto</label>
+                <input type="text" id="telefono" name="telefono" placeholder="555-0199" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                Registrar Paciente (Procedimiento)
+            </button>
+        </form>
+    </div>
+
+    <!-- PANEL LISTADO: PACIENTES REGISTRADOS -->
+    <div class="glass-panel">
+        <h2>Listado de Pacientes</h2>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+            [SELECT * FROM pacientes]
+        </p>
+
+        <% if (locals.pacientes && pacientes.length > 0) { %>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>F. Nacimiento</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% pacientes.forEach(p => { %>
+                            <tr>
+                                <td><%= p.id_paciente %></td>
+                                <td><strong><%= p.nombre %></strong></td>
+                                <td><%= new Date(p.fecha_nacimiento).toLocaleDateString('es-MX') %></td>
+                                <td>
+                                    <a href="/consultas?buscar_paciente_id=<%= p.id_paciente %>" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                                        Historial Clínico
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } else { %>
+            <p style="color: var(--text-secondary);">No hay pacientes registrados en el sistema.</p>
+        <% } %>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
